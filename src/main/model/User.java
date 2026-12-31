@@ -33,7 +33,7 @@ public class User {
     // Đếm số sách đang mượn (chưa trả)
     public long getCurrentlyBorrowedCount() {
         return borrowHistory.stream()
-                .filter(r -> r.getReturnDate() == null)
+                .filter(BorrowRecord::isOpen)
                 .count();
     }
 

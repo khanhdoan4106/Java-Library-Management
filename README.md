@@ -1,12 +1,12 @@
 # Library Management System
 
-A console-based **Java application** for managing books, users, and borrowing records — built to practice core **Object-Oriented Programming (OOP)** principles.
+A **Java application** for managing books, users, and borrowing records, with a console menu and a web page served by the same program — built to practice core **Object-Oriented Programming (OOP)** principles.
 
 ## Live Demo
 
 **[Chạy thử trên trình duyệt →](https://khanhdoan4106.github.io/Java-Library-Management/)**
 
-Bản demo web (`docs/index.html`) mô phỏng lại bằng JavaScript đúng các class và quy tắc của bản Java — sách giấy/ebook, mượn/trả, chặn mượn trùng, chặn xoá sách đang mượn, theo dõi quá hạn — kèm nút tua ngày giả lập để xem sách quá hạn mà không phải chờ. Thông báo trong khung log giữ nguyên câu chữ của chương trình console.
+Trang web này khi mở từ chương trình Java thì gọi API thật; khi mở trên GitHub Pages thì các class viết lại bằng JavaScript tự xử lý, có thêm nút tua ngày để thử quá hạn.
 
 ## Overview
 
@@ -15,13 +15,22 @@ This project simulates a small library system where users can borrow and return 
 ## Features
 
 - Add and remove books
-- Search books by title
+- Search by title or author, ignoring case and Vietnamese accents (`lap trinh` finds `Lập trình`)
 - Display all books and their availability
 - Add users and view their currently borrowed books
 - Borrow and return books
-- Track and report overdue books
+- Track and report overdue books, with a fine of 2,000đ per late day
+- Reserve a printed book when every copy is out. Requests are served in order: the next copy that comes back is held 3 days for the first reader in the queue, then passes to the next one
+- Renew a loan up to twice, unless it is late or someone is waiting for the book
+- Borrowing history for each user, with suggestions taken from readers who borrowed the same books
+- Report: most borrowed books, share of on-time returns, total fines
+- One user cannot borrow the same book twice, or hold more than 5 books at once
+- Activity log of every loan, return, renewal and reservation, kept in the browser (last 200 lines)
+- Web page on one screen, drawn after real library objects: a card-catalogue drawer for the books, a book pocket for lending, a date-due slip for the loans, library cards for the members and a catalogue terminal for the log; light and night versions, usable on a phone
+- Web interface with a JSON API, served by the JDK's built-in `HttpServer` (no external library)
+- Data is saved to `library-data.txt` after every change and loaded on the next run
 - Support multiple book types with distinct borrowing rules:
-  - **Printed Book** — limited physical copies, 14-day loan period
+  - **Printed Book** — a set number of physical copies, 14-day loan period
   - **E-book** — unlimited copies, 7-day loan period
 
 ## Project Structure
@@ -29,19 +38,27 @@ This project simulates a small library system where users can borrow and return 
 ```text
 Java-Library-Management/
 ├── src/
-│   └── main/
-│       ├── Main.java
-│       ├── model/
-│       │   ├── Book.java
-│       │   ├── PrintedBook.java
-│       │   ├── Ebook.java
-│       │   ├── Borrowable.java
-│       │   ├── User.java
-│       │   └── BorrowRecord.java
-│       └── service/
-│           └── Library.java
+│   ├── main/
+│   │   ├── Main.java
+│   │   ├── model/
+│   │   │   ├── Book.java
+│   │   │   ├── PrintedBook.java
+│   │   │   ├── Ebook.java
+│   │   │   ├── Borrowable.java
+│   │   │   ├── User.java
+│   │   │   ├── BorrowRecord.java
+│   │   │   └── Reservation.java
+│   │   ├── service/
+│   │   │   ├── Library.java
+│   │   │   └── LibraryStorage.java   # Saves and loads library-data.txt
+│   │   └── web/
+│   │       ├── WebServer.java        # Page and API on localhost
+│   │       └── Json.java
+│   └── test/
+│       ├── LibraryTest.java          # Tests, no external library
+│       └── WebServerTest.java        # Calls the API over HTTP
 ├── docs/
-│   └── index.html        # Web demo (GitHub Pages)
+│   └── index.html        # Web page: uses the API, or runs alone on GitHub Pages
 ├── README.md
 └── .gitignore
 ```
@@ -53,6 +70,7 @@ Java-Library-Management/
 - `java.time.LocalDate`
 - Java Stream API
 - Command-line interface (`Scanner`)
+- `com.sun.net.httpserver.HttpServer` for the web interface
 
 ## Getting Started
 
@@ -64,9 +82,36 @@ Java-Library-Management/
 ### Compile and run from the command line
 
 ```bash
-javac -d out $(find src -name "*.java")
+javac -encoding UTF-8 -d out $(find src -name "*.java")
+java -cp out main.Main
+java -cp out test.LibraryTest     # run the tests
+java -cp out test.WebServerTest
+```
+
+On Windows PowerShell:
+
+```powershell
+javac -encoding UTF-8 -d out (Get-ChildItem src -Recurse -Filter *.java).FullName
 java -cp out main.Main
 ```
+
+### Run the web interface
+
+```bash
+java -cp out main.Main --web        # or: --web 9000
+```
+
+Then open <http://localhost:8080>. The page and the console menu share `library-data.txt`, so run one at a time. The server only listens on this computer, because the API has no login.
+
+| Request | Fields |
+|---|---|
+| `GET /api/state` | |
+| `POST /api/borrow`, `return`, `renew`, `reserve`, `cancel` | `user`, `book` |
+| `POST /api/addBook` | `type` (`printed` or `ebook`), `id`, `title`, `author`, `shelf`, `copies`, `link` |
+| `POST /api/removeBook` | `id` |
+| `POST /api/addUser` | `id`, `name` |
+
+Fields are form-encoded and every `POST` needs the header `X-Library: 1`, so other websites cannot send commands. The reply is `{ok, messages, state}`.
 
 ### Or run from an IDE
 
@@ -87,6 +132,11 @@ On launch, the program presents a menu-driven interface:
 7. Borrow book
 8. Return book
 9. Show overdue books
+10. Renew book
+11. Reserve book
+12. Cancel reservation
+13. Borrowing history and suggestions
+14. Report
 0. Exit
 ```
 
@@ -103,10 +153,5 @@ This project was built to practice:
 
 ## Possible Improvements
 
-- Track quantity for printed books with multiple copies
-- Enforce a per-user borrowing limit
-- Calculate fines for overdue returns
-- Persist data to a file or database
-- Add a graphical interface
-- Add unit tests
+- Store data in a database
 

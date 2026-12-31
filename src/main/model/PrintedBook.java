@@ -2,26 +2,48 @@ package main.model;
 
 public class PrintedBook extends Book implements Borrowable {
     private int shelfNumber;
-    private boolean available; // chỉ có 1 bản, nên có thể hết để mượn
+    private int totalCopies;
+    private int borrowedCopies;
 
     public PrintedBook(String id, String title, String author, int shelfNumber) {
+        this(id, title, author, shelfNumber, 1);
+    }
+
+    public PrintedBook(String id, String title, String author, int shelfNumber, int totalCopies) {
         super(id, title, author);
+        if (totalCopies < 1) throw new IllegalArgumentException("Sách giấy phải có ít nhất 1 bản");
         this.shelfNumber = shelfNumber;
-        this.available = true;
+        this.totalCopies = totalCopies;
     }
 
     public int getShelfNumber() {
         return shelfNumber;
     }
 
-    @Override
-    public boolean isAvailable() {
-        return available;
+    public int getTotalCopies() {
+        return totalCopies;
     }
 
     @Override
-    public void setAvailable(boolean available) {
-        this.available = available;
+    public int getAvailableCopies() {
+        return totalCopies - borrowedCopies;
+    }
+
+    @Override
+    public boolean isAvailable() {
+        return getAvailableCopies() > 0;
+    }
+
+    @Override
+    public void takeCopy() {
+        if (!isAvailable()) throw new IllegalStateException("Đã hết bản để mượn: " + getId());
+        borrowedCopies++;
+    }
+
+    @Override
+    public void returnCopy() {
+        if (borrowedCopies == 0) throw new IllegalStateException("Không có bản nào đang cho mượn: " + getId());
+        borrowedCopies--;
     }
 
     @Override
@@ -31,7 +53,7 @@ public class PrintedBook extends Book implements Borrowable {
 
     @Override
     public String getInfo() {
-        return super.getInfo() + String.format(" (%s) | Shelf: %d",
-                available ? "Available" : "Borrowed", shelfNumber);
+        return super.getInfo() + String.format(" (%d/%d available) | Shelf: %d",
+                getAvailableCopies(), totalCopies, shelfNumber);
     }
 }
