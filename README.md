@@ -2,11 +2,11 @@
 
 A **Java application** for managing books, users, and borrowing records, with a console menu and a web page served by the same program — built to practice core **Object-Oriented Programming (OOP)** principles.
 
-## Live Demo
+## [▶ Open the live demo](https://khanhdoan4106.github.io/Java-Library-Management/)
 
-**[Chạy thử trên trình duyệt →](https://khanhdoan4106.github.io/Java-Library-Management/)**
+[![The library page: book list, lending form, loan slips and activity log](docs/screenshot.png)](https://khanhdoan4106.github.io/Java-Library-Management/)
 
-Trang web này khi mở từ chương trình Java thì gọi API thật; khi mở trên GitHub Pages thì các class viết lại bằng JavaScript tự xử lý, có thêm nút tua ngày để thử quá hạn.
+Opened from the Java program, the page calls the real API. On GitHub Pages it runs alone, with the same classes rewritten in JavaScript, plus buttons that skip days so you can try overdue books.
 
 ## Overview
 
@@ -58,7 +58,8 @@ Java-Library-Management/
 │       ├── LibraryTest.java          # Tests, no external library
 │       └── WebServerTest.java        # Calls the API over HTTP
 ├── docs/
-│   └── index.html        # Web page: uses the API, or runs alone on GitHub Pages
+│   ├── index.html        # Web page: uses the API, or runs alone on GitHub Pages
+│   └── screenshot.png    # Picture in this README
 ├── README.md
 └── .gitignore
 ```
